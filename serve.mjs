@@ -11,6 +11,7 @@
 // readAnywhere 为 true 时，整台电脑都读得到）；只能往这个项目的 files/ 里写，不能运行命令。
 import { modelStore, apiAgent, apiRequest } from './models.mjs';
 import http from 'node:http';
+import { studyDeck, updateReview, projectExport, readReview } from './study.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -32,7 +33,7 @@ const APP = 'vibe-learning';
 // 旧版本的服务也认，好把它换掉
 const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，打开时就重启服务
-const CODE = String(Math.max(...['serve.mjs', 'render.mjs', 'models.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
+const CODE = String(Math.max(...['serve.mjs', 'render.mjs', 'models.mjs', 'study.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
 
 const COLS = ['qa'];
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -135,12 +136,13 @@ async function handle(req, res) {
     const input = await readBody(req,res);
     if (input === undefined) return;
     try {
+      if (input.action === 'test') return await testModel(input, res);
       if (input.action === 'discover' && input.provider !== 'claude') {
         const p = models.draft({ ...input, model: input.model || '_' });
         const response = await apiRequest(p,'models',null,AbortSignal.timeout(15000));
-        const result = await response.json();
-        if (!Array.isArray(result.data)) throw Error('无法读取模型列表，请手动填写模型 ID');
-        return json(res,200,{ models: result.data.map(item => item.id).filter(id => typeof id === 'string') });
+        const result = await response.json().catch(() => null);
+        if (!Array.isArray(result?.data)) throw Error('无法读取模型列表，请手动填写模型 ID');
+        return json(res,200,{ models: [...new Set(result.data.map(item => item?.id).filter(id => typeof id === 'string' && id.trim()))].sort() });
       }
       if (input.action !== 'save') throw Error('未知操作');
       models.save(input);
@@ -168,6 +170,13 @@ async function handle(req, res) {
   const slug = parts[0];
   const dir = path.join(ROOT, slug);
   if (!SLUG.test(slug) || !fs.existsSync(path.join(dir, 'topic.json'))) return json(res, 404, { error: 'not_found' });
+  if (parts.length === 2 && parts[1] === 'study' && req.method === 'GET') {
+    if (url.pathname.endsWith('/')) {
+      res.writeHead(302, { Location: '/' + slug + '/study' + url.search });
+      return res.end();
+    }
+    return html(res, fs.readFileSync(path.join(HERE,'study.html'),'utf8'));
+  }
   if (parts.length === 1) {
     if (!url.pathname.endsWith('/')) {
       res.writeHead(302, { Location: '/' + slug + '/' + url.search });
@@ -183,6 +192,32 @@ async function handle(req, res) {
   const data = path.join(dir, 'data');
   const p = url.searchParams;
   switch (`${req.method} ${parts[2]}`) {
+    case 'GET study':
+    case 'POST study': {
+      const input = req.method === 'POST' ? await readBody(req, res) : undefined;
+      if (req.method === 'POST' && input === undefined) return;
+      const docs = listCol(data, 'qa', 'at').map(({ id, data: qa }) => ({ ...qa, id }));
+      const topic = readJson(path.join(dir, 'topic.json'));
+      const records = readReview(dir);
+      const deck = studyDeck(topic, docs, records);
+      if (req.method === 'GET') return json(res, 200, deck);
+      const result = updateReview(records, deck.card, input);
+      if (result.error) return json(res, result.status, { error: result.error });
+      writeJson(path.join(data, 'review.json'), result.records);
+      return json(res, 200, studyDeck(topic, docs, result.records));
+    }
+    case 'GET export': {
+      const format = p.get('format');
+      if (!['md','json','html'].includes(format)) return json(res, 400, { error: 'format' });
+      const docs = listCol(data, 'qa', 'at').map(({ id, data: qa }) => ({ ...qa, id }));
+      const topic = readJson(path.join(dir, 'topic.json'));
+      const body = projectExport(format, topic, docs, readReview(dir));
+      const name = String(topic.title || slug).replace(/[^\p{L}\p{N} _-]/gu, '').slice(0,60) || slug;
+      res.writeHead(200, { 'Content-Type': ({ md: 'text/markdown', json: 'application/json', html: 'text/html' }[format]) + '; charset=utf-8',
+        'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name) + '.' + format,
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(body);
+    }
     case 'GET rev':
       return json(res, 200, rev(dir));
     case 'GET topic':
@@ -514,6 +549,49 @@ function sourceDirs(cwd) {
 // 从 Claude Code 里启动时会带上这些，传给子进程会让它以为自己是嵌套会话
 const SESSION_ENV = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_PID', 'CLAUDE_EFFORT'];
 
+// 固定的小样仅使用本次表单配置，走正常回答链路。CLI 在空目录中运行且关闭工具。
+async function testModel(input, res) {
+  const profile = { ...models.draft(input), provider: input.provider };
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-model-check-'));
+  const started = Date.now();
+  let firstTokenMs = null;
+  let timer;
+  let timedOut = false;
+  let run;
+  try {
+    const prompt = '这是图解输出格式测试。只返回两行独立 JSON，无代码围栏。第一行形如 {"t":"text","md":"植物可分成多个部分。"}，第二行形如 {"t":"view","kind":"tree","root":{"name":"植物","children":[{"name":"根"},{"name":"叶"}]}}。请填入实际文字。';
+    run = startAgent({ profile, cwd, tools: 'none', prompt, onDelta() { firstTokenMs ??= Date.now() - started; } });
+    timer = setTimeout(() => { timedOut = true; run.kill(); }, 45000);
+    res.once('close', run.kill);
+    const result = await run.done;
+    if (res.destroyed) return;
+    if (timedOut) return json(res,408,{ error: '测试在 45 秒内未完成。可重试或选择更快的模型。' });
+    if (result.error) {
+      const cliMessages = {
+        no_cli: '找不到 Claude Code。请先安装，或选择 API 服务商。',
+        session_expired: 'Claude Code 登录失效。请在终端完成登录后重试。',
+        rate_limited: 'Claude Code 额度或频率受限，请稍后重试。',
+        network: '无法连接 Claude Code 服务，请检查网络设置。'
+      };
+      const message = result.error.startsWith('api_') ? result.message : cliMessages[result.error] || '模型测试失败。请检查登录、模型 ID 和服务状态。';
+      return json(res,400,{ error: message });
+    }
+    if (!result.text?.trim()) return json(res,400,{ error: '模型未返回文字。请核对所选模型后重试。' });
+    const parts = result.text.trim().split(/\r?\n/).map(line => {
+      try { return JSON.parse(line); } catch { return null; }
+    });
+    const textBlock = parts.some(block => block?.t === 'text' && typeof block.md === 'string' && block.md.trim());
+    const treeBlock = parts.some(block => block?.t === 'view' && block.kind === 'tree' &&
+      typeof block.root?.name === 'string' && block.root.name.trim() &&
+      Array.isArray(block.root.children) && block.root.children.some(child => typeof child?.name === 'string' && child.name.trim()));
+    return json(res,200,{ model: result.model, elapsedMs: Date.now() - started, firstTokenMs, formatOK: textBlock && treeBlock });
+  } finally {
+    clearTimeout(timer);
+    if (run) res.off('close', run.kill);
+    fs.rmSync(cwd,{ recursive: true, force: true });
+  }
+}
+
 // 每个项目正在跑的 AI（开题、回答），删项目时先停掉
 const RUNS = new Map();
 function runAgent(opts) {
@@ -523,8 +601,7 @@ function runAgent(opts) {
   run.done.then(() => { set.delete(run); if (!set.size && RUNS.get(opts.cwd) === set) RUNS.delete(opts.cwd); });
   return run;
 }
-function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
-  const profile = models.active();
+function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {}, profile = models.active() }) {
   if (profile.provider !== 'claude') return apiAgent(profile,SYSTEM,prompt,onDelta);
   const { model: CLAUDE_MODEL, effort: CLAUDE_EFFORT } = profile;
   const env = { ...process.env };

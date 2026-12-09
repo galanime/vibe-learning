@@ -55,6 +55,8 @@ export function listTopics(root) {
       scope: str(topic.scope) ? topic.scope : '',
       count: asked.length,
       last: last ? last.q : '',
+      lastId: last?.id || '',
+      lastThread: last?.thread || '',
       at: qas[qas.length - 1]?.at || topic.createdAt || '',
       preparing: !!topic.preparing,
       // 课程项目：属于哪门课、第几集。首页把同一门课的几集收成一张卡片，点进去是这门课的页

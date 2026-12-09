@@ -97,6 +97,8 @@ window.addEventListener('error', (e) => window.__VL_ERRORS.push(String(e.message
 const runner = `<script>
 (() => {
   const out = [];
+  if (!document.querySelector('#find-questions[aria-haspopup="dialog"]')) out.push({ where: '查找', kind: '学习页缺少问答查找入口' });
+  if (!document.querySelector('.top a[href^="./study"]')) out.push({ where: '复习', kind: '缺少复习与导出入口' });
   if (!document.querySelector('.top a[href="/_models"]')) out.push({ where: "学习页", kind: "缺少模型设置入口" });
   const name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : '');
   const text = (el) => (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
@@ -218,6 +220,8 @@ const runner = `<script>
       st.querySelector('[data-stgo="1"]').click();
       st.querySelector('[data-focus-diagram]').click();
       const reader = document.getElementById('diagram-reader');
+      const outline = document.getElementById('reader-step');
+      if (!outline || outline.value !== '1' || outline.options.length !== 3) out.push({ where: '图解目录', kind: '步骤数或当前步不一致' });
       if (!reader.open || pageOf(reader.querySelector('.st')) !== 1) out.push({ where: '专注看图', kind: '没有从正文当前步骤打开' });
       reader.querySelector('[data-stmove="1"]').click();
       if (pageOf(reader.querySelector('.st')) !== 2) out.push({ where: '专注看图', kind: '弹窗内没有翻到下一步' });

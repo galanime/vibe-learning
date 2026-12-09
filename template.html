@@ -561,6 +561,32 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   #reader-content .st-dots { overflow: hidden; }
   .reader-head .btn { min-height: 44px; }
 }
+#reader-outline { display: flex; align-items: center; gap: 10px; padding: 7px 16px; font-size: 13px; border-bottom: 1px solid var(--rule); }
+#reader-outline label { color: var(--ink-2); white-space: nowrap; }
+#reader-step, #finder-scope { font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 7px; }
+#reader-step { flex: 1; min-width: 0; }
+.learning-tools { display: flex; align-items: center; gap: 6px; }
+.learning-tools a { text-decoration: none; }
+#question-finder { padding: 0; width: min(620px,calc(100% - 24px)); max-height: 78dvh; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 16px; box-shadow: var(--shadow); }
+#question-finder[open] { display: flex; flex-direction: column; }
+#question-finder::backdrop { background: rgb(13 25 22 / .48); }
+#finder-title { flex: 1; }
+.finder-fields { display: flex; gap: 8px; padding: 12px 16px 0; }
+#finder-query { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; }
+.finder-summary { font-size: 13px; color: var(--ink-2); margin: 8px 16px; }
+#finder-results { overflow: auto; overscroll-behavior: contain; padding: 0 8px 10px; }
+.finder-hit { width: 100%; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; font: inherit; padding: 9px 10px; cursor: pointer; }
+.finder-hit:hover, .finder-hit:focus-visible { background: var(--accent-soft); }
+.finder-hit strong, .finder-hit small { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.finder-hit strong { font-weight: 600; }
+.finder-hit small { color: var(--ink-2); margin-top: 2px; }
+.finder-hit mark { background: var(--marker); color: var(--marker-ink); }
+@media (max-width: 680px) {
+  .top { gap: 6px 9px; padding-block: 6px; }
+  .learning-tools { flex: 1 0 100%; }
+  .learning-tools .btn { min-height: 36px; flex: 1; justify-content: center; padding-inline: 5px; }
+  #reader-step, #finder-scope, .finder-hit { min-height: 44px; }
+}
 /* 顶栏：预习、学、复习，和视频 */
 .parts-nav { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); }
 .parts-nav button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
@@ -599,8 +625,12 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <nav class="parts-nav" id="parts-nav" aria-label="这一集分几段" hidden><button type="button" data-part="pre">预习</button><button type="button" data-part="learn">学</button><button type="button" data-part="review">复习</button></nav>
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
+    <nav class="learning-tools" aria-label="学习工具">
+    <button type="button" class="btn" id="find-questions" title="查找问答（⌘ / Ctrl K）" aria-haspopup="dialog">查找</button>
+    <a class="btn" id="study-link" href="./study">复习与导出</a>
     <a class="btn" href="/_models" target="_blank" rel="noopener" aria-label="模型设置">模型</a>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
+    </nav>
   </header>
 
   <section class="view" aria-label="问答">
@@ -627,8 +657,18 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 <div class="selbar" id="selbar" role="toolbar" aria-label="选中的这段" hidden></div>
 <div class="cpop" id="cpop" role="menu" aria-label="给这一页标颜色" hidden></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><b id="modal-title"></b><button type="button" class="btn sm" id="modal-close">关闭</button></div><div class="modal-body" id="modal-body"></div></div></div>
+<dialog id="question-finder" aria-labelledby="finder-title">
+  <header class="reader-head"><strong id="finder-title">查找问答</strong><button type="button" class="btn sm" id="finder-close">关闭</button></header>
+  <div class="finder-fields">
+    <label class="sr" for="finder-query">搜索问题或回答</label><input type="search" id="finder-query" placeholder="搜索问题或回答…" autocomplete="off" autofocus>
+    <select id="finder-scope" aria-label="查找范围"><option value="page">当前页</option><option value="topic">整个主题</option></select>
+  </div>
+  <p class="finder-summary" id="finder-summary" role="status"></p>
+  <div id="finder-results" aria-label="问答结果"></div>
+</dialog>
 <dialog id="diagram-reader" aria-labelledby="reader-title">
   <header class="reader-head"><strong id="reader-title"></strong><button type="button" class="btn sm" id="reader-zoom" aria-pressed="false">放大细看</button><button type="button" class="btn sm" id="reader-close" autofocus>关闭</button></header>
+  <div id="reader-outline" hidden><label for="reader-step">步骤目录</label><select id="reader-step"></select></div>
   <div id="reader-content"></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -656,6 +696,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   const KEY = 'vl:' + TOPIC.slug + ':';
   const local = {
     get(k, d) { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    remove(k) { try { localStorage.removeItem(KEY + k); } catch { /* 存储不可用 */ } },
     set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* 没有本地存储也能用 */ } },
   };
 
@@ -701,7 +742,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     page: '', // 现在打开的是哪一页：'' 是开头那一页，否则是某条备注
     draft: null, // 刚选中、还没问出去的备注 { t, anchor }
     active: null, // 侧栏里点开的那张备注卡片
-    inputs: {}, // 各张备注卡片里打了一半的字
+    inputs: Object.create(null), // 当前会话的未发送文本；已建立的分支可从本机恢复
     open: new Set(), // 课程里点开的折叠块（老师原话、自测题的答案）：重画后还开着
     stepAt: {}, // 一步步的图现在在第几步：重画后还在那一步
   };
@@ -833,7 +874,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       const says = layer && ss.length && ss.every((x) => !str(x.md));
       if (layer && !ss.length) return RENDER.draw(v); // 还在写，说明还没到
       // 像幻灯片：先一两句话，下面是这一步的图
-      const frames = ss.map((x, i) => '<div class="st-frame' + (i ? '' : ' on') + '">' + (x.md ? '<div class="md st-cap">' + md(x.md) + '</div>' : '') + (layer ? '' : RENDER.draw(x)) + '</div>').join('');
+      const frames = ss.map((x, i) => '<div class="st-frame' + (i ? '' : ' on') + '" data-step-label="' + esc(short(x.say || x.md || '', 64)) + '">' + (x.md ? '<div class="md st-cap">' + md(x.md) + '</div>' : '') + (layer ? '' : RENDER.draw(x)) + '</div>').join('');
       const dots = ss.map((_, i) => '<button type="button" class="st-dot' + (i ? '' : ' on') + '" data-stgo="' + i + '" aria-label="第 ' + (i + 1) + ' 步"></button>').join('');
       const panels = '<div class="st-panels">' + frames + (layer ? '<div class="st-pic">' + RENDER.draw(v) + '</div>' : '') + '</div>';
       const controls = '<div class="st-bar" role="group" aria-label="图解步骤"><button type="button" class="btn sm" data-stmove="-1" disabled>上一步</button>' +
@@ -1131,6 +1172,21 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     ].filter(Boolean).join('\n\n');
   }
 
+  function composerDraft(t) {
+    if (Object.hasOwn(S.inputs, t)) return S.inputs[t];
+    const saved = local.get('compose:' + t, '');
+    return typeof saved === 'string' ? saved : '';
+  }
+  function storeComposerDraft(t, value) {
+    S.inputs[t] = value;
+    if (!value) local.remove('compose:' + t);
+    else if (!S.draft || S.draft.t !== t || S.draft.retell || pageQAs(t).length) local.set('compose:' + t, value);
+  }
+  function restoreComposerDraft() {
+    $('ask-input').value = composerDraft(S.page);
+    autosize();
+  }
+
   // ---------- 问 ----------
   function ready() {
     if (S.sample === undefined) { toast('正在连接本机服务，稍等一下。'); return false; }
@@ -1147,7 +1203,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const draft = S.draft && S.draft.t === t ? S.draft : null;
     const p = { q: question, t, anchor: draft ? draft.anchor : null, retell: draft && !pageQAs(t).length ? draft.retell || null : null, card: !!opt.card, near: !t && !opt.card ? nearLesson() : null, text: '', status: '', started: Date.now(), ctl: new AbortController() };
     S.pending = p;
-    if (p.card) { delete S.inputs[t]; S.active = t; } else { $('ask-input').value = ''; autosize(); }
+    storeComposerDraft(t, '');
+    if (p.card) { S.active = t; } else { $('ask-input').value = ''; autosize(); }
     renderStream(!p.card && !p.near);
     // 课程里在某一块旁边问的：回答接在那一块后面，滚过去看它
     if (p.near) { const el = $('pending'); if (el) el.closest('.qa').scrollIntoView({ block: 'start' }); }
@@ -1175,11 +1232,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       if (blocks.length && code !== 'cancelled') await settle(p, blocks, true);
       else {
         S.pending = null;
-        if (p.card) S.inputs[t] = question;
-        else if (!$('ask-input').value) { $('ask-input').value = question; autosize(); }
+        if (!composerDraft(t)) storeComposerDraft(t, question);
+        if (S.page === t && !$('ask-input').value) restoreComposerDraft();
         renderStream();
       }
-      if (code !== 'cancelled') toast(ERR[code] || ERR.upstream_error);
+      if (code !== 'cancelled') toast(String(code).startsWith('api_') && e.message ? e.message : (ERR[code] || ERR.upstream_error));
     } finally {
       clearInterval(tick);
       if (S.pending === p) S.pending = null;
@@ -1346,7 +1403,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     return '<div class="card' + (S.active === n.t ? ' on' : '') + '" data-t="' + esc(n.t) + '" data-qa="' + esc(n.anchor.qa) + '"' + tagAttr(n.t) + (qs.length ? ' title="点一下展开成整页"' : '') + '>' +
       '<div class="card-quote">' + esc(n.anchor.text) + '</div>' +
       (body ? '<div class="card-body">' + body + '</div>' : '') +
-      '<div class="card-foot"><textarea class="card-input" rows="1" data-t="' + esc(n.t) + '" placeholder="' + (count ? '追问…' : '想问这段什么？') + '">' + esc(S.inputs[n.t] || '') + '</textarea>' +
+      '<div class="card-foot"><textarea class="card-input" rows="1" data-t="' + esc(n.t) + '" placeholder="' + (count ? '追问…' : '想问这段什么？') + '">' + esc(composerDraft(n.t)) + '</textarea>' +
       '<div class="card-btns">' + btns + '</div></div></div>';
   }
   // 正在回答：写完的块照常画，最后一块边收边画；文字后面跟一个闪烁的光标
@@ -1509,7 +1566,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     S.qas = S.qas.filter((q) => !gone.includes(q));
     if (S.draft && ts.includes(S.draft.t)) S.draft = null;
     if (ts.includes(S.active)) S.active = null;
-    for (const x of ts) delete S.inputs[x];
+    for (const x of ts) {
+      delete S.inputs[x];
+      local.remove('compose:' + x);
+    }
     // 退回上一步时，等浏览器换过去再画（popstate 里会画）
     if (!ts.includes(S.page)) renderStream();
     if (!S.db) return;
@@ -1594,6 +1654,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   // retell：进的是一页还没说第一句的复述，它复述的是哪个回答
   function enter(t, retell) {
     S.page = t || '';
+    restoreComposerDraft();
     if (S.draft && S.draft.t !== S.page && !(S.pending && S.pending.t === S.draft.t)) S.draft = null;
     if (retell && !pageQAs(S.page).length) S.draft = { t: S.page, retell: { qa: retell } };
     S.active = null;
@@ -1795,9 +1856,13 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   function updateQuestionNav() {
     const nav = $('question-nav');
+    const index = readingIndex();
+    const params = new URLSearchParams();
+    if (S.page) params.set('fromThread', S.page);
+    if (readingQuestions[index]?.dataset.qa) params.set('fromQuestion', readingQuestions[index].dataset.qa);
+    $('study-link').setAttribute('href', './study' + (params.size ? '?' + params : ''));
     nav.hidden = readingQuestions.length < 2;
     if (nav.hidden) return;
-    const index = readingIndex();
     const count = '问答 ' + (index + 1) + ' / ' + readingQuestions.length;
     if ($('question-count').textContent !== count) $('question-count').textContent = count;
     const title = readingQuestions[index].querySelector('.q').textContent;
@@ -1816,6 +1881,92 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   $('question-prev').addEventListener('click', () => moveQuestion(-1));
   $('question-next').addEventListener('click', () => moveQuestion(1));
+
+  const finder = $('question-finder');
+  let finderEntries = [];
+  const normal = value => String(value || '').normalize('NFKC').toLowerCase();
+  function highlighted(text, query) {
+    // 使用原串的切片，组合字符或全半角变化时仍能显示原文。
+    const start = query && text.toLowerCase().indexOf(query.toLowerCase());
+    return typeof start === 'number' && start >= 0 ?
+      esc(text.slice(0, start)) + '<mark>' + esc(text.slice(start, start + query.length)) + '</mark>' + esc(text.slice(start + query.length)) : esc(text);
+  }
+  function renderFinder() {
+    const query = $('finder-query').value.trim();
+    const needle = normal(query);
+    const hits = finderEntries.filter(item => ($('finder-scope').value === 'topic' || item.thread === S.page) &&
+      (!needle || item.search.includes(needle)));
+    $('finder-results').innerHTML = hits.map(item => {
+      const at = query ? item.body.toLowerCase().indexOf(query.toLowerCase()) : -1;
+      const excerpt = at >= 0 ? (at > 16 ? '…' : '') + item.body.slice(Math.max(0,at - 16), at + query.length + 42) : '';
+      return '<button class="finder-hit" type="button" data-find-id="' + esc(item.id) + '"><strong>' + highlighted(item.title, query) +
+        '</strong><small>' + esc(item.place) + (excerpt ? ' · ' + highlighted(excerpt,query) : '') + '</small></button>';
+    }).join('');
+    $('finder-summary').textContent = hits.length ? hits.length + ' 条问答' : query ? '没有匹配的问答，试试更短的关键词或切换范围。' : '这个范围还没有问答。';
+    $('finder-results').scrollTop = 0;
+  }
+  function openFinder() {
+    const places = new Map();
+    finderEntries = S.qas.map(qa => {
+      const thread = pageOf(qa);
+      if (!places.has(thread)) places.set(thread, thread ? short(pageLabel(thread), 40) || '分支问答' : '主题首页');
+      const title = plain(qa.q || '');
+      const body = plain(answerText(qa)).replace(/\s+/g, ' ');
+      return { id: qa.id, thread, title, body, place: places.get(thread), search: normal(title + ' ' + body) };
+    });
+    $('finder-query').value = '';
+    $('finder-scope').value = pageQAs(S.page).length ? 'page' : 'topic';
+    renderFinder();
+    finder.showModal();
+    $('finder-query').focus();
+  }
+  function chooseHit(button) {
+    const qa = button && qaById(button.dataset.findId);
+    if (!qa) return;
+    finder.close();
+    navigate(pageOf(qa), { qa: qa.id });
+    const article = $('qa-' + qa.id);
+    if (article) {
+      chosenQuestion = article;
+      chosenScrollTop = $('stream-scroll').scrollTop;
+      updateQuestionNav();
+      article.tabIndex = -1;
+      article.focus({ preventScroll: true });
+    }
+  }
+  $('find-questions').addEventListener('click', openFinder);
+  $('finder-close').addEventListener('click', () => finder.close());
+  $('finder-query').addEventListener('input', renderFinder);
+  $('finder-scope').addEventListener('change', renderFinder);
+  $('finder-results').addEventListener('click', e => chooseHit(e.target.closest('[data-find-id]')));
+  finder.addEventListener('keydown', e => {
+    if (e.isComposing || e.target === $('finder-scope')) return;
+    const hits = [...$('finder-results').querySelectorAll('[data-find-id]')];
+    if (!hits.length) return;
+    const index = hits.indexOf(e.target);
+    if (e.key === 'Enter' && e.target === $('finder-query')) { e.preventDefault(); chooseHit(hits[0]); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (e.key === 'ArrowUp' && index === 0) $('finder-query').focus();
+      else hits[e.key === 'ArrowDown' ? Math.min(index+1,hits.length-1) : index < 0 ? hits.length-1 : index-1].focus();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.isComposing && !document.querySelector('dialog[open]') && $('mapview').hidden && $('modal').hidden) {
+      e.preventDefault();
+      openFinder();
+    }
+  });
+  function saveReadingPosition() {
+    const current = readingQuestions[readingIndex()];
+    if (current) local.set('resume', { thread: S.page, qa: current.dataset.qa, at: Date.now() });
+  }
+  let saveReadingTimer;
+  $('stream-scroll').addEventListener('scroll', () => {
+    clearTimeout(saveReadingTimer);
+    saveReadingTimer = setTimeout(saveReadingPosition, 450);
+  }, { passive: true });
+  window.addEventListener('pagehide', saveReadingPosition);
 
   function renderComposer() {
     const busy = !!S.pending;
@@ -2065,7 +2216,9 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   // 画进页面以后：翻回记着的那一页；一张图分几页亮的，第一页也要先把后面的东西藏起来
   function applySteps(root) {
     root.querySelectorAll('.st').forEach((st) => {
-      const k = st.dataset.key ? S.stepAt[st.dataset.key] : 0;
+      const key = st.dataset.key;
+      const saved = key && !key.startsWith('pending:') && !(key in S.stepAt) ? local.get('step:' + key, 0) : 0;
+      const k = Number.isInteger(S.stepAt[key]) ? S.stepAt[key] : Number.isInteger(saved) ? saved : 0;
       setStep(st, k || 0, true);
     });
   }
@@ -2094,7 +2247,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       el.classList.toggle('st-off', k + 1 < n);
       el.classList.toggle('st-said', k + 1 > n);
     });
-    if (st.dataset.key) S.stepAt[st.dataset.key] = k;
+    if (st.dataset.key) {
+      S.stepAt[st.dataset.key] = k;
+      if (!quiet && !st.dataset.key.startsWith('pending:')) local.set('step:' + st.dataset.key, k);
+    }
+    if (st.closest('#reader-content')) $('reader-step').value = String(k);
     if (!quiet) {
       if (st.closest('#diagram-reader.zoomed')) revealStep(st, k);
       else if (st.closest('#stream')) layoutRail();
@@ -2140,6 +2297,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     $('reader-zoom').setAttribute('aria-pressed', 'false');
     $('reader-zoom').textContent = '放大细看';
     $('reader-zoom').hidden = !copy.querySelector('svg');
+    const frames = [...copy.querySelectorAll('.st-frame')];
+    $('reader-outline').hidden = frames.length < 2;
+    $('reader-step').replaceChildren(...frames.map((f,i) => new Option('第 ' + (i+1) + ' 步' + (f.dataset.stepLabel ? ' · ' + f.dataset.stepLabel : ''), String(i))));
+    if (frames.length) $('reader-step').value = String(stepOf(copy));
     reader.showModal();
   }
   $('reader-zoom').addEventListener('click', () => {
@@ -2148,6 +2309,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     $('reader-zoom').textContent = zoomed ? '适合窗口' : '放大细看';
     const st = $('reader-content').querySelector('.st');
     if (zoomed && st) revealStep(st, stepOf(st));
+  });
+  $('reader-step').addEventListener('change', () => {
+    const st = $('reader-content').querySelector('.st');
+    if (st) setStep(st, Number($('reader-step').value));
   });
   $('reader-close').addEventListener('click', closeDiagram);
   reader.addEventListener('cancel', e => { e.preventDefault(); closeDiagram(); });
@@ -2350,14 +2515,14 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   });
   $('stream').addEventListener('input', (e) => {
     if (!e.target.classList.contains('card-input')) return;
-    S.inputs[e.target.dataset.t] = e.target.value;
+    storeComposerDraft(e.target.dataset.t, e.target.value);
     fit(e.target, 120);
   });
   $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('ask-input').value); });
   $('ask-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ask($('ask-input').value); }
   });
-  $('ask-input').addEventListener('input', autosize);
+  $('ask-input').addEventListener('input', () => { storeComposerDraft(S.page, $('ask-input').value); autosize(); });
   $('btn-stop').addEventListener('click', () => { if (S.pending) S.pending.ctl.abort(); });
   $('btn-map').addEventListener('click', openMap);
   // 返回：开着地图就先关上地图；不然退回上一步
@@ -2365,10 +2530,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   $('map-close').addEventListener('click', closeMap);
   $('modal-close').addEventListener('click', () => { $('modal').hidden = true; });
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('modal').hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reader.open) { $('modal').hidden = true; hideBar(); closeColorPop(); closeMap(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reader.open && !finder.open) { $('modal').hidden = true; hideBar(); closeColorPop(); closeMap(); } });
 
   // ---------- 启动 ----------
   S.page = pageFromHash();
+  restoreComposerDraft();
   // 页面刚刷新过（比如学习页更新了）：历史里的记录还在，回到刷新前滚到的地方
   if (here().i == null) remember({ i: 0, t: S.page, pages: [] });
   // 刷新前开着一页还没说第一句的复述：接着开着它
