@@ -187,6 +187,11 @@ button.trail-i:hover { color: var(--accent); }
 .send:active { transform: scale(.94); }
 #ask-input:placeholder-shown ~ #btn-send, .send:disabled { background: color-mix(in srgb, var(--ink-3) 28%, var(--paper)); color: var(--sheet); cursor: default; transform: none; }
 .send.stop { background: var(--ink); color: var(--sheet); }
+.question-nav { display: flex; align-items: center; gap: 8px; margin: -4px 0 6px; color: var(--ink-2); font-size: 12.5px; }
+.question-nav .qn-count { flex: none; font-variant-numeric: tabular-nums; }
+.question-nav .qn-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.question-nav button { flex: none; min-height: 32px; padding: 3px 9px; background: transparent; }
+@media (pointer: coarse) { .question-nav button { min-height: 44px; } }
 #ask-status { margin-top: 6px; }
 
 /* ---------- 选中一段：问 Claude、标记 ---------- */
@@ -497,27 +502,65 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 .fold-quiz > .md { font-size: 14.5px; }
 /* steps：一步一张图，「上一步」「下一步」翻 */
 /* 每一步叠在同一格里：整块的高度是最高那一步的高度，翻页时「下一步」不跟着跳 */
-.st { display: grid; row-gap: 12px; }
-.st-frame { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 10px; }
+.st { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.st-panels { display: grid; min-width: 0; gap: 10px; }
+.st-frame { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .st-frame:not(.on) { visibility: hidden; }
-.st-bar { grid-area: 2 / 1; }
 .st-cap { font-size: 15.5px; color: var(--ink); }
-.st-bar { display: flex; align-items: center; gap: 10px; }
-.st-dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
-.st-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: var(--rule); cursor: pointer; }
-.st-dot.on { background: var(--accent); }
-.st-bar .btn:disabled { visibility: hidden; }
-/* 一张图分几页亮出来：说明叠在第一格，图在第二格只有一张，图里标着 data-step 的东西翻到那一页才出来，出来时淡入 */
+.st-bar { order: -1; position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 2px 6px rgb(0 0 0 / .05); }
+.st-bar .btn, .focus-open { justify-content: center; min-height: 36px; padding: 4px 9px; border-color: transparent; white-space: nowrap; }
+.st-bar .btn:hover:enabled, .focus-open:hover { color: var(--accent); background: var(--accent-soft); }
+.st-bar .btn:disabled { opacity: .38; }
+.st-count { order: 1; color: var(--ink-2); padding: 0 2px; font: 12px var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-count::before { content: attr(data-count); }
+.st-bar [data-stmove="1"] { order: 2; }
+.st-dots { order: 3; margin: 0 auto; display: flex; align-items: center; justify-content: center; min-width: 0; flex: 1; }
+.st-dot { width: 20px; min-width: 0; height: 32px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.st-dot::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--rule); }
+.st-dot.on::after { background: var(--accent); }
+.focus-open { order: 4; color: var(--accent); }
+.focus-open::before { content: '专注看图'; }
+.v-draw > .focus-open { align-self: flex-end; margin-bottom: -4px; }
+@container (max-width: 460px) { .st-dots { visibility: hidden; } }
+@media (pointer: coarse) { .st-bar .btn, .focus-open { min-height: 44px; } }
+.card.on .card-body { overflow: visible; }
 .st.layer .st-pic { grid-area: 2 / 1; }
-.st.layer .st-bar { grid-area: 3 / 1; }
 .st-pic [data-step] { transition: opacity .35s; }
 .st-pic .st-off { opacity: 0; visibility: hidden; transition: none; }
 /* 边讲边画：每页的话画在图里（data-say），上面不放说明；翻过去以后那句话变淡，眼睛只落在这一页的新话上 */
 .st.says .st-frame { display: none; }
 .st.says .st-pic { grid-area: 1 / 1; }
-.st.says .st-bar { grid-area: 2 / 1; }
+
 .st-pic [data-say] { transition: opacity .35s; }
 .st-pic .st-said { opacity: .5; }
+/* 专注看图只滚动画布，图题、退出和翻页控件各自留在固定的一行。 */
+#diagram-reader { padding: 0; width: min(1100px, calc(100% - 48px)); height: min(860px, calc(100dvh - 48px));
+  max-width: none; max-height: none; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: 16px; box-shadow: var(--shadow); }
+#diagram-reader[open] { display: flex; flex-direction: column; }
+#diagram-reader::backdrop { background: rgb(13 25 22 / .55); }
+.reader-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+#reader-title { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-head .btn { white-space: nowrap; min-height: 36px; }
+#reader-content, #reader-content > .st { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#reader-content { container-type: size; }
+#reader-content .st { gap: 0; }
+#reader-content .st-panels, #reader-content > .dw { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 18px; }
+#reader-content .st-panels { display: flex; flex-direction: column; }
+#reader-content .st-frame:not(.on), #reader-content .says .st-frame { display: none; }
+#reader-content .st-bar { order: 1; position: static; flex: none; padding: 8px 16px; border-radius: 0; border-width: 1px 0 0; box-shadow: none; }
+#reader-content .dw svg { max-height: min(calc(100dvh - 200px), calc(100cqh - 92px)); }
+#reader-content .st-frame.on:has(.dw), #reader-content .st-pic { margin: auto 0; }
+#reader-content > .dw { display: grid; align-items: center; }
+#diagram-reader.zoomed .dw svg { width: var(--reader-svg-width, 900px); max-width: none !important; max-height: none; margin: 0; }
+@media (max-width: 620px) {
+  #diagram-reader { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .reader-head { padding: max(8px, env(safe-area-inset-top)) 10px 8px; }
+  #reader-content .st-bar { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  #reader-content .st-dots { overflow: hidden; }
+  .reader-head .btn { min-height: 44px; }
+}
 /* 顶栏：预习、学、复习，和视频 */
 .parts-nav { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); }
 .parts-nav button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
@@ -564,6 +607,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <div class="scroll" id="stream-scroll"><div class="grid" id="stream"></div></div>
     <form class="composer" id="ask-form">
       <div class="grid"><div class="composer-in">
+        <nav class="question-nav" id="question-nav" aria-label="本页问答导航" hidden>
+          <span class="qn-count" id="question-count" aria-live="polite"></span><span class="qn-title" id="question-title"></span>
+          <button type="button" class="btn sm" id="question-prev" aria-controls="stream-scroll">上一问</button>
+          <button type="button" class="btn sm" id="question-next" aria-controls="stream-scroll">下一问</button>
+        </nav>
         <div class="ask-row">
           <label class="sr" for="ask-input">你的问题</label>
           <textarea id="ask-input" rows="1" placeholder="想到什么就问"></textarea>
@@ -579,6 +627,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 <div class="selbar" id="selbar" role="toolbar" aria-label="选中的这段" hidden></div>
 <div class="cpop" id="cpop" role="menu" aria-label="给这一页标颜色" hidden></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><b id="modal-title"></b><button type="button" class="btn sm" id="modal-close">关闭</button></div><div class="modal-body" id="modal-body"></div></div></div>
+<dialog id="diagram-reader" aria-labelledby="reader-title">
+  <header class="reader-head"><strong id="reader-title"></strong><button type="button" class="btn sm" id="reader-zoom" aria-pressed="false">放大细看</button><button type="button" class="btn sm" id="reader-close" autofocus>关闭</button></header>
+  <div id="reader-content"></div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="vid" id="vid" hidden><div class="vid-head" id="vid-head"><b id="vid-title">视频</b><button type="button" class="btn sm" id="vid-size">放大</button><button type="button" class="btn sm" id="vid-close">关闭</button></div><video id="vid-el" controls preload="none" playsinline></video></div>
 
@@ -658,6 +710,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   const note = (n) => (n ? '<small>' + esc(n) + '</small>' : '');
   const pct = (x) => x.toFixed(2) + '%';
 
+  const focusButton = '<button type="button" class="btn sm focus-open" data-focus-diagram aria-label="专注看图" aria-haspopup="dialog"></button>';
   const RENDER = {
     tree(v) {
       const node = (n, d) => {
@@ -782,7 +835,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       // 像幻灯片：先一两句话，下面是这一步的图
       const frames = ss.map((x, i) => '<div class="st-frame' + (i ? '' : ' on') + '">' + (x.md ? '<div class="md st-cap">' + md(x.md) + '</div>' : '') + (layer ? '' : RENDER.draw(x)) + '</div>').join('');
       const dots = ss.map((_, i) => '<button type="button" class="st-dot' + (i ? '' : ' on') + '" data-stgo="' + i + '" aria-label="第 ' + (i + 1) + ' 步"></button>').join('');
-      return '<div class="st' + (layer ? ' layer' : '') + (says ? ' says' : '') + '">' + frames + (layer ? '<div class="st-pic">' + RENDER.draw(v) + '</div>' : '') + '<div class="st-bar"><button type="button" class="btn sm" data-stmove="-1" disabled>上一步</button><span class="st-dots">' + dots + '</span><button type="button" class="btn sm" data-stmove="1"' + (ss.length > 1 ? '' : ' disabled') + '>下一步</button></div></div>';
+      const panels = '<div class="st-panels">' + frames + (layer ? '<div class="st-pic">' + RENDER.draw(v) + '</div>' : '') + '</div>';
+      const controls = '<div class="st-bar" role="group" aria-label="图解步骤"><button type="button" class="btn sm" data-stmove="-1" disabled>上一步</button>' +
+        '<span class="st-dots">' + dots + '</span><button type="button" class="btn sm" data-stmove="1"' + (ss.length > 1 ? '' : ' disabled') + '>下一步</button>' +
+        '<span class="st-count" role="status" data-count="1 / ' + ss.length + '" aria-label="第 1 步，共 ' + ss.length + ' 步"></span>' + focusButton + '</div>';
+      return '<div class="st' + (layer ? ' layer' : '') + (says ? ' says' : '') + '">' + panels + controls + '</div>';
     },
     // 自己画的图：清理掉脚本、外部资源，只留 SVG 本身
     draw(v) {
@@ -808,7 +865,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       console.warn('图没画出来', e);
       inner = '<p class="hint">这张图没画出来。</p>';
     }
-    return '<figure class="view-fig v-' + esc(v.kind) + '" aria-label="' + esc(v.alt || KINDS[v.kind]) + '">' + (v.title ? '<figcaption class="vt">' + esc(v.title) + '</figcaption>' : '') + inner + '</figure>';
+    return '<figure class="view-fig v-' + esc(v.kind) + '" aria-label="' + esc(v.alt || KINDS[v.kind]) + '">' + (v.title ? '<figcaption class="vt">' + esc(v.title) + '</figcaption>' : '') + (v.kind === 'draw' && inner ? focusButton : '') + inner + '</figure>';
   }
   // 画进页面以后：每张图里的 id 加上前缀（几张图都叫 arrow 也不会串）；宽度不超过它画的宽度
   let idSeq = 0;
@@ -1133,6 +1190,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     S.pending = null;
     const qa = { id: newId(), at: now(), q: p.q, thread: p.t || undefined, near: p.near || undefined, anchor: p.anchor || undefined, retell: p.retell || undefined, blocks, interrupted: interrupted || undefined };
     for (const k of Object.keys(S.stepAt)) if (k.startsWith('pending:')) { S.stepAt[qa.id + ':' + k.slice(8)] = S.stepAt[k]; delete S.stepAt[k]; }
+    if (readerSource?.key?.startsWith('pending:')) {
+      readerSource.key = qa.id + ':' + readerSource.key.slice(8);
+      const st = $('reader-content').querySelector('.st');
+      if (st) st.dataset.key = readerSource.key;
+    }
     S.qas.push(qa);
     if (S.draft && S.draft.t === p.t) S.draft = null;
     renderStream();
@@ -1341,6 +1403,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     layoutRail();
     // 整个重画后停在原来的位置；原来在最底下（比如刚看着回答写完），就还在最底下
     box.scrollTop = scroll || atBottom ? box.scrollHeight : top;
+    readingQuestions = Array.from($('main').querySelectorAll(':scope > .qa'));
+    updateQuestionNav();
     renderCrumbs();
     markPart();
   }
@@ -1365,7 +1429,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   // 侧栏卡片对齐到它引用的那段文字；挤在一起时往下让，点开的那张对齐，前面的往上让
   const GAP = 10;
   let layoutFrame = 0;
-  const ro = new ResizeObserver(() => { if (!layoutFrame) layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layoutRail(); }); });
+  const ro = new ResizeObserver(() => { if (!layoutFrame) layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layoutRail(); updateQuestionNav(); }); });
   function layoutRail() {
     const rail = $('rail');
     const main = $('main');
@@ -1713,6 +1777,46 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     sc.addEventListener('pointercancel', stop);
   }
 
+  // 只计算正文栏里的问答，展开备注页后在该页内切换。
+  let readingQuestions = [];
+  let chosenQuestion = null;
+  let chosenScrollTop = 0;
+  function readingIndex() {
+    const box = $('stream-scroll');
+    if (chosenQuestion && Math.abs(box.scrollTop - chosenScrollTop) < 1) {
+      const index = readingQuestions.indexOf(chosenQuestion);
+      if (index !== -1) return index;
+    }
+    chosenQuestion = null;
+    if (box.scrollTop > 0 && box.scrollHeight - box.scrollTop - box.clientHeight < 2) return readingQuestions.length - 1;
+    const line = box.getBoundingClientRect().top + Math.min(90, box.clientHeight * 0.2);
+    const after = readingQuestions.findIndex(article => article.getBoundingClientRect().top > line);
+    return after === -1 ? readingQuestions.length - 1 : Math.max(0, after - 1);
+  }
+  function updateQuestionNav() {
+    const nav = $('question-nav');
+    nav.hidden = readingQuestions.length < 2;
+    if (nav.hidden) return;
+    const index = readingIndex();
+    const count = '问答 ' + (index + 1) + ' / ' + readingQuestions.length;
+    if ($('question-count').textContent !== count) $('question-count').textContent = count;
+    const title = readingQuestions[index].querySelector('.q').textContent;
+    if ($('question-title').textContent !== title) $('question-title').textContent = title;
+    $('question-prev').disabled = index === 0;
+    $('question-next').disabled = index === readingQuestions.length - 1;
+  }
+  function moveQuestion(by) {
+    const next = readingQuestions[readingIndex() + by];
+    if (!next) return;
+    next.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // 多个短问答挤在页底时，跳转后可能停在同一滚动位置。
+    chosenQuestion = next;
+    chosenScrollTop = $('stream-scroll').scrollTop;
+    updateQuestionNav();
+  }
+  $('question-prev').addEventListener('click', () => moveQuestion(-1));
+  $('question-next').addEventListener('click', () => moveQuestion(1));
+
   function renderComposer() {
     const busy = !!S.pending;
     const off = !S.sample;
@@ -1962,14 +2066,20 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   function applySteps(root) {
     root.querySelectorAll('.st').forEach((st) => {
       const k = st.dataset.key ? S.stepAt[st.dataset.key] : 0;
-      if (k || st.classList.contains('layer')) setStep(st, k || 0, true);
+      setStep(st, k || 0, true);
     });
   }
   function setStep(st, k, quiet) {
     const frames = st.querySelectorAll('.st-frame');
     k = Math.max(0, Math.min(frames.length - 1, k));
     frames.forEach((f, i) => f.classList.toggle('on', i === k));
-    st.querySelectorAll('.st-dot').forEach((d, i) => d.classList.toggle('on', i === k));
+    st.querySelectorAll('.st-dot').forEach((d, i) => {
+      d.classList.toggle('on', i === k);
+      d.setAttribute('aria-current', i === k ? 'step' : 'false');
+    });
+    const count = st.querySelector('.st-count');
+    count.dataset.count = (k + 1) + ' / ' + frames.length;
+    count.setAttribute('aria-label', '第 ' + (k + 1) + ' 步，共 ' + frames.length + ' 步');
     st.querySelector('[data-stmove="-1"]').disabled = k === 0;
     st.querySelector('[data-stmove="1"]').disabled = k === frames.length - 1;
     // 图里标着 data-step 的：「2」第 2 页起出来，「2-3」只在第 2 到 3 页
@@ -1985,9 +2095,90 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       el.classList.toggle('st-said', k + 1 > n);
     });
     if (st.dataset.key) S.stepAt[st.dataset.key] = k;
-    if (!quiet) layoutRail();
+    if (!quiet) {
+      if (st.closest('#diagram-reader.zoomed')) revealStep(st, k);
+      else if (st.closest('#stream')) layoutRail();
+    }
+  }
+  // 放大后只移动读图窗口里的画布。优先定位本步的讲解文字，再找本步出现的图层。
+  function revealStep(st, index) {
+    const area = st.querySelector('.st-panels');
+    const n = index + 1;
+    const target = st.querySelector('.st-pic [data-say="' + n + '"]') ||
+      st.querySelector('.st-pic [data-step="' + n + '"], .st-pic [data-step^="' + n + '-"]');
+    if (!target) { area.scrollTo(0, 0); return; }
+    const bounds = target.getBoundingClientRect();
+    const view = area.getBoundingClientRect();
+    function offset(start, end, low, high) {
+      if (start >= low && end <= high) return 0;
+      return end - start > high - low ? start - low : (start + end - low - high) / 2;
+    }
+    area.scrollBy(offset(bounds.left, bounds.right, view.left + 12, view.right - 12),
+                  offset(bounds.top, bounds.bottom, view.top + 12, view.bottom - 12));
   }
   const stepOf = (st) => [...st.querySelectorAll('.st-frame')].findIndex((f) => f.classList.contains('on'));
+
+  const reader = $('diagram-reader');
+  let readerSource = null;
+  function openDiagram(button) {
+    const figure = button.closest('.view-fig');
+    const original = figure?.querySelector('.st, .dw');
+    if (!original) return;
+    hideBar();
+    const copy = original.cloneNode(true);
+    copy.querySelector('[data-focus-diagram]')?.remove();
+    copy.querySelectorAll('svg').forEach(svg => {
+      delete svg.dataset.fixed;
+      const width = svg.viewBox.baseVal.width;
+      if (width > 0) svg.style.setProperty('--reader-svg-width', Math.max(760, width) + 'px');
+    });
+    readerSource = { button, key: original.dataset.key, page: S.page, y: $('stream-scroll').scrollTop };
+    $('reader-title').textContent = figure.querySelector('figcaption')?.textContent || figure.getAttribute('aria-label') || '图解';
+    $('reader-content').replaceChildren(copy);
+    fixDrawings($('reader-content'));
+    reader.classList.remove('zoomed');
+    $('reader-zoom').setAttribute('aria-pressed', 'false');
+    $('reader-zoom').textContent = '放大细看';
+    $('reader-zoom').hidden = !copy.querySelector('svg');
+    reader.showModal();
+  }
+  $('reader-zoom').addEventListener('click', () => {
+    const zoomed = reader.classList.toggle('zoomed');
+    $('reader-zoom').setAttribute('aria-pressed', String(zoomed));
+    $('reader-zoom').textContent = zoomed ? '适合窗口' : '放大细看';
+    const st = $('reader-content').querySelector('.st');
+    if (zoomed && st) revealStep(st, stepOf(st));
+  });
+  $('reader-close').addEventListener('click', closeDiagram);
+  reader.addEventListener('cancel', e => { e.preventDefault(); closeDiagram(); });
+  reader.addEventListener('click', e => {
+    if (e.target !== reader) return;
+    const r = reader.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom) closeDiagram();
+  });
+  function closeDiagram() {
+    reader.close();
+    const source = readerSource;
+    readerSource = null;
+    const viewed = $('reader-content').querySelector('.st');
+    if (source && source.page === S.page) {
+      const st = source.button.isConnected ? source.button.closest('.st') :
+        source.key && $('stream').querySelector('.st[data-key="' + CSS.escape(source.key) + '"]');
+      if (st && viewed) setStep(st, stepOf(viewed));
+      const opener = source.button.isConnected ? source.button : st?.querySelector('[data-focus-diagram]');
+      opener?.focus({ preventScroll: true });
+      $('stream-scroll').scrollTop = source.y;
+    }
+    $('reader-content').replaceChildren();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!delta) return;
+    const st = reader.open ? $('reader-content').querySelector('.st') : e.target.closest('.st-bar')?.closest('.st');
+    if (st) { e.preventDefault(); setStep(st, stepOf(st) + delta); }
+  });
 
   // 顶栏的「预习」「学」「复习」：跳到那一段；滚到哪一段，哪一个就亮
   function goPart(k) {
@@ -2008,7 +2199,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     nav.querySelectorAll('[data-part]').forEach((b) => b.classList.toggle('on', b.dataset.part === on));
   }
   let partFrame = 0;
-  $('stream-scroll').addEventListener('scroll', () => { if (!partFrame) partFrame = requestAnimationFrame(() => { partFrame = 0; markPart(); }); }, { passive: true });
+  $('stream-scroll').addEventListener('scroll', () => { if (!partFrame) partFrame = requestAnimationFrame(() => { partFrame = 0; markPart(); updateQuestionNav(); }); }, { passive: true });
   // 在开头那一页的输入框里问：问的时候正在看笔记的哪一块（视野上部最后一个露出来的那一块）
   function nearLesson() {
     if (S.page || !COURSE()) return null;
@@ -2097,6 +2288,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     // 课程：点时间，视频跳过去；一步步的图翻页；截图看大图；顶栏跳到预习、学、复习
     const ts = x.closest('.ts');
     if (ts && window.getSelection().isCollapsed) { e.preventDefault(); openVideo(+ts.dataset.ts); return; }
+    const focus = x.closest('[data-focus-diagram]');
+    if (focus) { openDiagram(focus); return; }
     const sm = x.closest('[data-stmove], [data-stgo]');
     if (sm) { const st = sm.closest('.st'); setStep(st, sm.dataset.stgo != null ? +sm.dataset.stgo : stepOf(st) + +sm.dataset.stmove); return; }
     const zm = x.closest('img[data-zoom]');
@@ -2172,7 +2365,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   $('map-close').addEventListener('click', closeMap);
   $('modal-close').addEventListener('click', () => { $('modal').hidden = true; });
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('modal').hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('modal').hidden = true; hideBar(); closeColorPop(); closeMap(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !reader.open) { $('modal').hidden = true; hideBar(); closeColorPop(); closeMap(); } });
 
   // ---------- 启动 ----------
   S.page = pageFromHash();

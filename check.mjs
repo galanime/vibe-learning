@@ -216,8 +216,16 @@ const runner = `<script>
         if (cap !== k) out.push({ where: '一张图分几页亮', kind: '第 ' + (k + 1) + ' 页的说明没换', detail: String(cap) });
       }
       st.querySelector('[data-stgo="1"]').click();
+      st.querySelector('[data-focus-diagram]').click();
+      const reader = document.getElementById('diagram-reader');
+      if (!reader.open || pageOf(reader.querySelector('.st')) !== 1) out.push({ where: '专注看图', kind: '没有从正文当前步骤打开' });
+      reader.querySelector('[data-stmove="1"]').click();
+      if (pageOf(reader.querySelector('.st')) !== 2) out.push({ where: '专注看图', kind: '弹窗内没有翻到下一步' });
+      document.getElementById('reader-close').click();
     },
     () => {
+      if (pageOf(layer()) !== 2 || document.getElementById('diagram-reader').open) out.push({ where: '专注看图', kind: '退出后步骤丢失' });
+      layer().querySelector('[data-stgo="1"]').click();
       // 边讲边画：图上面没有说明；这一页的话亮着，前面几页的变淡，后面的还没出来
       const st = sample().querySelector('.st.says');
       if (!st) { out.push({ where: '边讲边画', kind: '没画出来（或图上面还放着说明）', detail: '' }); return; }
@@ -381,6 +389,19 @@ const runner = `<script>
       }
       if (!document.querySelector('#rail .card[data-t="zz-t2"]')) out.push({ where: '备注页', kind: '备注的备注没显示在侧栏', detail: '' });
       if (document.querySelector('#rail .card.on')) out.push({ where: '备注页', kind: '换页后上一页的新备注还在', detail: '' });
+      const nav = document.getElementById('question-nav');
+      const count = document.getElementById('question-count');
+      const prev = document.getElementById('question-prev');
+      const next = document.getElementById('question-next');
+      if (!nav || nav.hidden) out.push({ where: '问答切换', kind: '两条问答没有切换入口' });
+      else {
+        if (!prev.disabled) prev.click();
+        if (!prev.disabled || count.textContent !== '问答 1 / 2') out.push({ where: '问答切换', kind: '回到第一问后编号或边界错误' });
+        const before = nav.getBoundingClientRect().top;
+        next.click();
+        if (!next.disabled || count.textContent !== '问答 2 / 2' || document.getElementById('question-title').textContent !== '在备注里追问') out.push({ where: '问答切换', kind: '下一问没有定位到当前页第二条' });
+        if (Math.abs(nav.getBoundingClientRect().top - before) > 1) out.push({ where: '问答切换', kind: '切换后控件移动' });
+      }
       checkStream('备注页');
       document.getElementById('btn-map').click();
     },
