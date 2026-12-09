@@ -30,8 +30,7 @@ if (process.platform !== 'darwin') {
 let claude = '';
 try { claude = execFileSync('/bin/sh', ['-c', 'command -v claude'], { encoding: 'utf8' }).trim(); } catch { /* 没有 */ }
 if (!claude) {
-  console.error('找不到 Claude Code（claude 命令）。先装好它并登录，再运行一次。');
-  process.exit(1);
+  notes.push('请在首页的模型设置中选择 API 服务商。');
 }
 try {
   const st = JSON.parse(execFileSync(claude, ['auth', 'status'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000 }));
@@ -80,11 +79,11 @@ console.log(`
 
 怎么用
   1. 在首页写一句想学的东西，按回车。AI 一边讲一边画图；有先后的事，图会分几页，点「下一步」往下翻。
-  2. 哪一段没看懂，用鼠标选中它，点「问 Claude」，问答会挂在旁边。
+  2. 哪一段没看懂，用鼠标选中它，点「继续追问」，问答会挂在旁边。
   3. 想看看自己懂没懂：鼠标移到回答上，点右上角的复述图标，用自己的话讲一遍，AI 会把你讲的画出来，帮你改对。
 
 要知道的
-  · 用的是你自己 Claude Code 的额度。每个回答都用 Opus 认真想，比平时聊天花得多。
+  · 使用首页模型设置中启用的服务。
   · 学习记录只存在这台电脑上（${DATA.replace(os.homedir(), '~')}）。
   · AI 只读得到每个学习项目自己的文件夹。想让它讲你电脑上的代码、软件，在 Claude Code 里说「让 Vibe Learning 能读我电脑上的文件」。
   · 更新：在 Claude Code 里说「更新 Vibe Learning」。

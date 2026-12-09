@@ -6,22 +6,22 @@
 /* 学习页：一问一答。学习者问，Claude 答，每个回答配一张图。别的都不要。 */
 :root {
   color-scheme: light dark;
-  --paper: #F2F4F7;
+  --paper: #f6f5ef;
   --sheet: #FFFFFF;
   --ink: #16202B;
   --ink-2: #465363;
   --ink-3: #7A8491;
   --rule: #DCE1E7;
-  --accent: #2E44C6;
+  --accent: #276657;
   --accent-ink: #FFFFFF;
-  --accent-soft: #E8EBFB;
+  --accent-soft: #dcebe1;
   --marker: #FFE07A;
   --marker-ink: #352A00;
   --sel: rgba(46, 68, 198, .18);
   --ok: #1C7A51;
   --ok-soft: #DDF1E6;
   --code-bg: #EDF0F4;
-  --r-contains: #2E44C6;
+  --r-contains: #276657;
   --r-isa: #6B4FBB;
   --r-needs: #0F7B8A;
   --r-causes: #B4590A;
@@ -39,11 +39,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #0F141A; --sheet: #161C24; --ink: #E3E8EE; --ink-2: #A8B2BE; --ink-3: #737E8A; --rule: #27303B;
-    --accent: #8D9CFF; --accent-ink: #0F141A; --accent-soft: #222A4D;
+    --accent: #91cead; --accent-ink: #0F141A; --accent-soft: #21392f;
     --marker: #D8B43F; --marker-ink: #171200; --sel: rgba(141, 156, 255, .32);
     --ok: #5BC693; --ok-soft: #163126;
     --code-bg: #1C242E;
-    --r-contains: #8D9CFF; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
+    --r-contains: #91cead; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
   }
 }
@@ -556,6 +556,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <nav class="parts-nav" id="parts-nav" aria-label="这一集分几段" hidden><button type="button" data-part="pre">预习</button><button type="button" data-part="learn">学</button><button type="button" data-part="review">复习</button></nav>
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
+    <a class="btn" href="/_models" target="_blank" rel="noopener" aria-label="模型设置">模型</a>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
   </header>
 
@@ -1826,7 +1827,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   function showBar(info, rect) {
     SB = info;
-    bar.innerHTML = (info.in === 'q' ? '' : '<button type="button" data-sb="note">问 Claude</button>') + (info.mark != null ? '<button type="button" data-sb="unmark">取消标记</button>' : '<button type="button" data-sb="mark">标记</button>');
+    bar.innerHTML = (info.in === 'q' ? '' : '<button type="button" data-sb="note">继续追问</button>') + (info.mark != null ? '<button type="button" data-sb="unmark">取消标记</button>' : '<button type="button" data-sb="mark">标记</button>');
     bar.hidden = false;
     const w = bar.offsetWidth;
     const h = bar.offsetHeight;

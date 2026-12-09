@@ -97,6 +97,7 @@ window.addEventListener('error', (e) => window.__VL_ERRORS.push(String(e.message
 const runner = `<script>
 (() => {
   const out = [];
+  if (!document.querySelector('.top a[href="/_models"]')) out.push({ where: "学习页", kind: "缺少模型设置入口" });
   const name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : '');
   const text = (el) => (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
   const pageScroll = (where) => {

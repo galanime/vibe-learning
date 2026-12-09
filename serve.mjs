@@ -9,6 +9,7 @@
 // 页面里提问，走这台电脑上 Claude Code 的登录（claude -p），花的是它的额度。
 // 它能上网查；只读得到这个项目的文件夹和 topic.json 里 sources 写的路径（数据目录的 settings.json 里
 // readAnywhere 为 true 时，整台电脑都读得到）；只能往这个项目的 files/ 里写，不能运行命令。
+import { modelStore, apiAgent, apiRequest } from './models.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,7 @@ import { HERE, SLUG, embed, renderTopic, codeRev, listTopics, listModels } from 
 
 // 数据目录和端口：环境变量 VIBE_LEARNING_HOME、VIBE_LEARNING_PORT 可以换（VISUAL_LEARNING_* 是旧名字，也认）
 const ROOT = process.env.VIBE_LEARNING_HOME || process.env.VISUAL_LEARNING_HOME || path.join(os.homedir(), '.vibe-learning');
+const models = modelStore(ROOT);
 const PORT = Number(process.env.VIBE_LEARNING_PORT || process.env.VISUAL_LEARNING_PORT) || 4178;
 const HOST = '127.0.0.1';
 const BASE = `http://${HOST}:${PORT}`;
@@ -30,7 +32,7 @@ const APP = 'vibe-learning';
 // 旧版本的服务也认，好把它换掉
 const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，打开时就重启服务
-const CODE = String(Math.max(...['serve.mjs', 'render.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
+const CODE = String(Math.max(...['serve.mjs', 'render.mjs', 'models.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
 
 const COLS = ['qa'];
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -126,6 +128,25 @@ async function handle(req, res) {
   if (url.pathname === '/__vl') return json(res, 200, { app: APP, pid: process.pid, code: CODE });
   // 页面用的几个开源库（Markdown、清理 HTML、公式），放在本机，不从网上取
   if (url.pathname.startsWith('/_vendor/') && req.method === 'GET') return sendVendor(res, url.pathname.slice(9));
+  if (url.pathname === '/_models' && req.method === 'GET') return html(res,fs.readFileSync(path.join(HERE,'models.html'),'utf8'));
+  if (url.pathname === '/api/models') {
+    if (req.method === 'GET') return json(res,200,models.public());
+    if (req.method !== 'POST') return json(res,405,{ error: 'method' });
+    const input = await readBody(req,res);
+    if (input === undefined) return;
+    try {
+      if (input.action === 'discover' && input.provider !== 'claude') {
+        const p = models.draft({ ...input, model: input.model || '_' });
+        const response = await apiRequest(p,'models',null,AbortSignal.timeout(15000));
+        const result = await response.json();
+        if (!Array.isArray(result.data)) throw Error('无法读取模型列表，请手动填写模型 ID');
+        return json(res,200,{ models: result.data.map(item => item.id).filter(id => typeof id === 'string') });
+      }
+      if (input.action !== 'save') throw Error('未知操作');
+      models.save(input);
+      return json(res,200,models.public());
+    } catch (err) { return json(res,400,{ error: err.message }); }
+  }
   const parts = url.pathname.split('/').filter(Boolean);
 
   // 首页：学过的项目，和开新项目的输入框
@@ -466,9 +487,6 @@ async function ask(req, res, dir) {
 // 读：默认只读得到这个项目的文件夹（工作目录）和 sources 里写的路径（--add-dir）；settings.json 里 readAnywhere 为 true 时整台电脑都能读
 // 返回 { done: Promise<{ text, model } 或 { error, message, text }>, kill }
 const SYSTEM = '你在学习者自己电脑上的学习页面里当导师。回答格式、规则和材料都在用户消息里，严格照着做。';
-// 只有一档：Opus，思考力度 high。xhigh 一个回答常要一到四分钟；medium 和 low 快不了多少，还常把 JSON 写坏，页面就丢字丢图
-const CLAUDE_MODEL = 'opus';
-const CLAUDE_EFFORT = 'high';
 // 每种是 [能用的工具, 不用问就允许的]；没列进第二项的，--permission-mode dontAsk 下一律拒绝。
 // 工作目录和 --add-dir 的目录里本来就能读、能搜，不用列；写文件归 Edit(…) 管（也管 Write）
 const CLAUDE_TOOLS = {
@@ -506,6 +524,9 @@ function runAgent(opts) {
   return run;
 }
 function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
+  const profile = models.active();
+  if (profile.provider !== 'claude') return apiAgent(profile,SYSTEM,prompt,onDelta);
+  const { model: CLAUDE_MODEL, effort: CLAUDE_EFFORT } = profile;
   const env = { ...process.env };
   for (const k of SESSION_ENV) delete env[k];
   const t = CLAUDE_TOOLS[tools];

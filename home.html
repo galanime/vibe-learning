@@ -7,22 +7,22 @@
 /* 首页：开新项目的输入框，下面是学过的项目。颜色、字体和学习页一样 */
 :root {
   color-scheme: light dark;
-  --paper: #F2F4F7;
+  --paper: #f6f5ef;
   --sheet: #FFFFFF;
   --ink: #16202B;
   --ink-2: #465363;
   --ink-3: #7A8491;
   --rule: #DCE1E7;
-  --accent: #2E44C6;
+  --accent: #276657;
   --accent-ink: #FFFFFF;
-  --accent-soft: #E8EBFB;
+  --accent-soft: #dcebe1;
   --marker: #FFE07A;
   --marker-ink: #352A00;
   --sel: rgba(46, 68, 198, .18);
   --ok: #1C7A51;
   --ok-soft: #DDF1E6;
   --code-bg: #EDF0F4;
-  --r-contains: #2E44C6;
+  --r-contains: #276657;
   --r-isa: #6B4FBB;
   --r-needs: #0F7B8A;
   --r-causes: #B4590A;
@@ -38,11 +38,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #0F141A; --sheet: #161C24; --ink: #E3E8EE; --ink-2: #A8B2BE; --ink-3: #737E8A; --rule: #27303B;
-    --accent: #8D9CFF; --accent-ink: #0F141A; --accent-soft: #222A4D;
+    --accent: #91cead; --accent-ink: #0F141A; --accent-soft: #21392f;
     --marker: #D8B43F; --marker-ink: #171200; --sel: rgba(141, 156, 255, .32);
     --ok: #5BC693; --ok-soft: #163126;
     --code-bg: #1C242E;
-    --r-contains: #8D9CFF; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
+    --r-contains: #91cead; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
   }
 }
@@ -107,11 +107,14 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 .starters button { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .15s, color .15s; }
 .starters button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); color: var(--ink); }
 .dw svg { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; fill: var(--ink); font-family: var(--f-body); font-size: 14px; }
+ .mast{display:flex;align-items:center;justify-content:space-between;max-width:1120px;margin:auto;padding:20px 5%;border-bottom:1px solid var(--rule)}.mast strong{font:600 23px Georgia,serif;letter-spacing:-.05em}.mast a{color:var(--ink-2);text-decoration:none;font-size:14px}.mast a:hover{text-decoration:underline}
+body{background:radial-gradient(ellipse at 50% 12%,var(--accent-soft),transparent 59%) fixed,var(--paper)}.home h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.04em}.home .ask-row{padding:16px;border-radius:22px}.proj{border-top:3px solid color-mix(in srgb,var(--accent) 48%,var(--rule));padding:19px}
 </style>
 
+<nav class="mast"><strong>Vibe Learning</strong><a href="/_models">模型设置 ↗</a></nav>
 <main class="home" id="home">
   <header class="course-head" id="course-head" hidden></header>
-  <h1 id="home-title">Vibe Learning</h1>
+  <h1 id="home-title">今天想弄懂什么？</h1>
   <form class="ask-row" id="new">
     <label for="q" hidden>想学什么</label>
     <textarea id="q" rows="1" placeholder="想学什么？" autofocus></textarea>

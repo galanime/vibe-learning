@@ -1,7 +1,7 @@
 #!/bin/bash
 # Vibe Learning：安装，或者更新到最新（只支持 Mac）。
 #
-#   curl -fsSL https://raw.githubusercontent.com/Tasihi89/vibe-learning/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/galanime/vibe-learning/main/install.sh | bash
 #
 # 做的事：
 #   1. 确认这台 Mac 上装了 Claude Code
@@ -17,7 +17,7 @@ set -euo pipefail
 # 整个脚本包在 main 里：用 curl … | bash 运行时，bash 先读完整个脚本再执行
 main() {
 
-  REPO="Tasihi89/vibe-learning"
+  REPO="galanime/vibe-learning"
   BRANCH="main"
   DIR="${VIBE_LEARNING_DIR:-$HOME/.claude/skills/vibe-learning}"
   DATA="${VIBE_LEARNING_HOME:-$HOME/.vibe-learning}"
@@ -34,11 +34,7 @@ main() {
   for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
     if [ -z "$CLAUDE" ] && [ -x "$c" ]; then CLAUDE="$c"; fi
   done
-  [ -n "$CLAUDE" ] || fail "这台电脑上找不到 Claude Code。先装好它并登录（https://claude.com/claude-code），再运行一次。"
-  # 图标会记下现在的 PATH，确保里面有 claude
-  export PATH="$(dirname "$CLAUDE"):$PATH"
-  echo "  找到了：$CLAUDE"
-
+  if [ -n "$CLAUDE" ]; then export PATH="$(dirname "$CLAUDE"):$PATH"; fi
   # ---------- 2. 程序 ----------
   step "下载 Vibe Learning"
   mkdir -p "$(dirname "$DIR")"
