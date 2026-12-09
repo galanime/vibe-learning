@@ -51,6 +51,8 @@ curl -fsSL https://raw.githubusercontent.com/galanime/vibe-learning/main/install
 - **追问**：哪一段没看懂，用鼠标选中它，点「继续追问」。
 - **复述**：鼠标移到回答上，点右上角的复述图标，用自己的话讲一遍。
 
+[产品体验调研与开发清单](docs/product-roadmap.md) 包含 13 个方面的开发动作、状态与验收条件。
+
 ## 找回、复习与带走笔记
 
 首页可试读一个分支示例，或在资料库搜索主题、课程与思维模型。学习页按 ⌘/Ctrl K 可在已保存的问答中查找，分步图可从步骤目录直接跳转。
